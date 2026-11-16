@@ -175,3 +175,30 @@ mat-form-field {
 .feedback-error {
   margin-left: 2.5rem;
 }
+/* =========================
+   Checkbox de actividades (maestros)
+   ========================= */
+   .title-materias {
+    width: 90%;
+    margin-left: 5%;
+    font-family: Nexa-Bold;
+    font-size: 18px;
+    color: #231f20;
+  }
+
+  .select-materias {
+    width: 90%;
+    margin-left: 5%;
+    padding-left: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 0.25rem 1rem;
+  }
+
+  @media (max-width: 700px) {
+    .title-materias,
+    .select-materias {
+      width: 100%;
+      margin-left: 0;
+    }
+  }

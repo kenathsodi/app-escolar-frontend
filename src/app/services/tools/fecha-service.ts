@@ -1,4 +1,16 @@
 import { Injectable } from '@angular/core';
+import { MatDateFormats } from '@angular/material/core';
+
+//Formato de las fechas del datepicker: DD/MM/AAAA
+export const FORMATOS_FECHA: MatDateFormats = {
+  parse: { dateInput: null },
+  display: {
+    dateInput: { year: 'numeric', month: '2-digit', day: '2-digit' },
+    monthYearLabel: { year: 'numeric', month: 'short' },
+    dateA11yLabel: { year: 'numeric', month: 'long', day: 'numeric' },
+    monthYearA11yLabel: { year: 'numeric', month: 'long' },
+  },
+};
 
 @Injectable({
   providedIn: 'root',

@@ -20,30 +20,37 @@ export interface DatosAdministrador {
 // Interfaz datos de usuario de maestro
 export interface DatosMaestro {
   id: number;
-  id_trabajador: number | null;
+  id_trabajador: string;
   first_name: string;
   last_name: string;
   email: string;
+  password: string;
+  confirmar_password: string;
   fecha_nacimiento: Date | string | null; // El datepicker entrega un Date; al enviarlo se pasa a 'YYYY-MM-DD'
+  edad: number | null;
   telefono: string;
   rfc: string;
   cubiculo: string;
   area_investigacion: number | null; // id del área elegida en el select
+  materias_array: string[];
 }
 
 // Interfaz datos de usuario de alumno
 export interface DatosAlumno {
   id: number;
-  matricula: number | null;
+  matricula: string;
   first_name: string;
   last_name: string;
   email: string;
+  password: string;
+  confirmar_password: string;
   fecha_nacimiento: Date | string | null; // El datepicker entrega un Date; al enviarlo se pasa a 'YYYY-MM-DD'
   curp: string;
   rfc: string;
   edad: number | null;
   telefono: string;
   ocupacion: string;
+
 }
 
 

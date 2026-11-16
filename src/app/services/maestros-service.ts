@@ -5,6 +5,27 @@ import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 import { FechaService } from './tools/fecha-service';
 import { DatosMaestro } from '../interfaces/usuarios.interfaces';
+import { Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+
+//Datos del formulario de maestro. Se define aquí para no modificar usuarios.interfaces.ts:
+//incluye las contraseñas, la fecha como Date (datepicker) y las actividades (checkbox).
+export interface FormularioMaestro {
+  id: number;
+  id_trabajador: string; // Se captura como texto (con máscara) y se convierte a número al enviarlo
+  first_name: string;
+  last_name: string;
+  email: string;
+  password: string;
+  confirmar_password: string;
+  fecha_nacimiento: Date | string | null; // Al enviarlo se pasa a 'AAAA-MM-DD'
+  edad: number | null;
+  telefono: string;
+  rfc: string;
+  cubiculo: string;
+  area_investigacion: number | null; // id del área elegida en el select
+  materias_array: string[]; // Actividades marcadas con los checkbox
+}
 
 @Injectable({
   providedIn: 'root',
@@ -27,30 +48,48 @@ export class MaestrosService {
 
   //Opciones del select "Área de investigación"
   public areasInvestigacion = [
-    { id: 1, nombre: 'Desarrollo Web' },
+    { id: 1, nombre: 'Estadistica' },
     { id: 2, nombre: 'Programación' },
     { id: 3, nombre: 'Bases de datos' },
-    { id: 4, nombre: 'Redes' },
+    { id: 4, nombre: 'Inteligencia Artificial' },
     { id: 5, nombre: 'Matemáticas' },
   ];
 
+  //Opciones de los checkbox "Actividades que imparte" (se pueden editar o agregar más)
+  public materiasDisponibles: string[] = [
+    'Desarrollo de Aplicaciones Web',
+    'Programación Avanzada',
+    'Bases de datos',
+    'Bases de datos Avanzadas',
+    'Minería de datos',
+    'Modelos Estocasticos',
+    'Inteligencia Artificial',
+    'Probabilidad y Estadistica',
+    'Ingeniería de Software',
+    'Algebra Lineal',
+  ];
+
   //Método para definir el esquema de datos del maestro (valores iniciales del formulario)
-  public esquemaMaestro(): DatosMaestro {
+  public esquemaMaestro(): FormularioMaestro {
     return {
       id: 0,
-      id_trabajador: null,
+      id_trabajador: '',
       first_name: '',
       last_name: '',
       email: '',
+      password: '',
+      confirmar_password: '',
       fecha_nacimiento: null,
+      edad: null,
       telefono: '',
       rfc: '',
       cubiculo: '',
       area_investigacion: null,
+      materias_array: []
     };
   }
 
-  public validarMaestro(data: DatosMaestro, editar: boolean){
+  public validarMaestro(data: FormularioMaestro, editar: boolean){
 
     // Lógica de validación para los datos del maestro
     const error: any = {};
@@ -77,6 +116,19 @@ export class MaestrosService {
       error["email"] = this.errorService.max(40);
     }else if (!this.validatorService.email(data['email'])) {
       error['email'] = this.errorService.email;
+    }
+
+    //La contraseña solo se pide al registrar, no al editar
+    if(!editar){
+      if(!this.validatorService.required(data["password"])){
+        error["password"] = this.errorService.required;
+      }
+
+      if(!this.validatorService.required(data["confirmar_password"])){
+        error["confirmar_password"] = this.errorService.required;
+      }else if(data["password"] !== data["confirmar_password"]){
+        error["confirmar_password"] = "Las contraseñas no coinciden";
+      }
     }
 
     //El datepicker entrega un Date; se pasa a 'AAAA-MM-DD' para poder validarlo
@@ -111,8 +163,18 @@ export class MaestrosService {
       error["area_investigacion"] = this.errorService.required;
     }
 
+    //Debe seleccionarse al menos una actividad (checkbox)
+    if(!data["materias_array"] || data["materias_array"].length === 0){
+      error["materias_array"] = "Selecciona al menos una actividad";
+    }
 
     //Return JSON con los errores encontrados, si no hay errores el JSON estará vacío
     return error;
+  }
+  // Método para registrar un nuevo administrador en la base de datos
+  // Creamos la función con la endpint de la API y el método POST para enviar los datos del administrador al backend
+  public registrarMaestro(data: DatosMaestro): Observable <any> {
+  // Llamada al endpoint de la API directamente en el return para registrar un nuevo administrador
+  return this.http.post<any>(`${environment.url_api}/maestros/`, data, { headers: this.getAuthHeaders() });
   }
 }
