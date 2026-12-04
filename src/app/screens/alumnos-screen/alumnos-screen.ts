@@ -2,8 +2,11 @@ import { Component, inject, OnInit, ViewChild } from '@angular/core';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { finalize } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
+import { EliminarUsuarioModal, DatosModalEliminar } from '../../modals/eliminar-usuario-modal/eliminar-usuario-modal';
 import { AuthService } from '../../services/auth-service';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
@@ -20,6 +23,7 @@ export class AlumnosScreen implements OnInit {
   private alumnosService = inject(AlumnosService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -49,22 +53,23 @@ export class AlumnosScreen implements OnInit {
   }
 
   ngOnInit(): void {
+    // El nombre y el rol se toman de las cookies de sesión guardadas al iniciar sesión
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    // Se obtiene la lista de alumnos al cargar la pantalla
     this.obtenerAlumnos();
   }
 
+  // Obtiene la lista de alumnos y la asigna a la tabla
   public obtenerAlumnos(): void {
     this.cargando = true;
-    this.alumnosService.obtenerListaAlumnos().subscribe({
+    this.alumnosService.obtenerListaAlumnos().pipe(
+      finalize(() => this.cargando = false)
+    ).subscribe({
       next: (response) => {
         this.dataSource.data = response;
-        this.cargando = false;
       },
-      error: () => {
-        this.cargando = false;
-        this.notificationService.error('No se pudo obtener la lista de alumnos');
-      }
+      error: () => this.notificationService.error('No se pudo obtener la lista de alumnos'),
     });
   }
 
@@ -73,14 +78,31 @@ export class AlumnosScreen implements OnInit {
     const userId = Number(this.authService.getUserId());
 
     if (this.rol === 'administrador' || (this.rol === 'alumno' && userId === idUsuario)) {
-      // La ruta de edición se habilitará cuando se implemente la actualización
       this.router.navigate(['registro-usuarios', 'alumno', idAlumno]);
     } else {
       this.notificationService.error('No tienes permisos para editar este alumno');
     }
   }
 
-  public delete(idAlumno: number, idUsuario: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
+  // Abre el modal de confirmación; el modal es quien elimina al alumno (DELETE)
+  public delete(idAlumno: number, nombre: string): void {
+    // Solo un administrador puede eliminar alumnos
+    if (this.rol !== 'administrador') {
+      this.notificationService.error('No tienes permisos para eliminar este alumno');
+      return;
+    }
+
+    this.dialog.open<EliminarUsuarioModal, DatosModalEliminar, boolean>(EliminarUsuarioModal, {
+      data: { id: idAlumno, rol: 'alumno', nombre },
+      panelClass: 'modal-eliminar',
+      width: '420px',
+      maxWidth: '92vw',
+      autoFocus: 'dialog',
+    }).afterClosed().subscribe((eliminado) => {
+      if (eliminado) {
+        this.notificationService.success('Alumno eliminado correctamente');
+        this.obtenerAlumnos();
+      }
+    });
   }
 }

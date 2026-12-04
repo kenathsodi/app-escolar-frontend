@@ -4,13 +4,15 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ValidatorService } from './tools/validator-service';
 import { ErrorsService } from './tools/errors-service';
-import { AlumnoApi, ErroresFormulario, RegistroAlumno } from '../interfaces/usuarios.interfaces';
+import { AlumnoApi, DatosEnvioAlumno, ErroresFormulario, RegistroAlumno } from '../interfaces/usuarios.interfaces';
+import { parsearFecha } from '../shared/utils-formulario';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AlumnosService {
 
+  //Inyectar los servicios para validaciones y errores
   private http = inject(HttpClient);
   private validatorService = inject(ValidatorService);
   private errorService = inject(ErrorsService);
@@ -104,11 +106,13 @@ export class AlumnosService {
       error['ocupacion'] = this.errorService.required;
     }
 
+    //Return JSON con los errores encontrados, si no hay errores el JSON estará vacío
     return error;
   }
 
+  // Método para registrar un nuevo alumno en la base de datos
   // El backend recibe la fecha de nacimiento como texto (YYYY-MM-DD) y no como Date
-  public registrarAlumno(data: Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string }): Observable<unknown> {
+  public registrarAlumno(data: DatosEnvioAlumno): Observable<unknown> {
     return this.http.post<unknown>(`${environment.url_api}/alumnos/`, data);
   }
 
@@ -116,4 +120,42 @@ export class AlumnosService {
   public obtenerListaAlumnos(): Observable<AlumnoApi[]> {
     return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`);
   }
+
+  // Obtiene un alumno por el id de su registro (GET /alumnos/?id=)
+  public obtenerAlumnoPorID(id: number): Observable<AlumnoApi> {
+    return this.http.get<AlumnoApi>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
+
+  // Convierte la respuesta del backend (datos del usuario anidados en "user") al modelo del formulario
+  public alumnosAFormulario(alumno: AlumnoApi): RegistroAlumno {
+    return {
+      id: alumno.id,
+      rol: 'alumno',
+      matricula: alumno.matricula,
+      first_name: alumno.user.first_name,
+      last_name: alumno.user.last_name,
+      email: alumno.user.email,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: parsearFecha(alumno.fecha_nacimiento),
+      curp: alumno.curp,
+      rfc: alumno.rfc,
+      edad: alumno.edad,
+      telefono: alumno.telefono,
+      ocupacion: alumno.ocupacion
+    };
+  }
+
+  // Actualiza un alumno (PUT /alumnos/); el id del registro viaja en el cuerpo y la contraseña no se modifica
+  public actualizarAlumno(data: DatosEnvioAlumno): Observable<unknown> {
+    const { password, confirmar_password, ...datos } = data;
+    return this.http.put<unknown>(`${environment.url_api}/alumnos/`, datos);
+  }
+
+  // A diferencia del administrador (que solo se desactiva con PATCH), el alumno se elimina por completo:
+  // DELETE /alumnos/?id= borra su registro y su cuenta de usuario de la base de datos
+  public eliminarAlumno(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
+
 }

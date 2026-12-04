@@ -73,6 +73,7 @@ export interface AlumnoApi {
 
 // Modelo del formulario de registro de alumnos
 export interface RegistroAlumno {
+  id?: number;
   rol: string;
   matricula: string;
   first_name: string;
@@ -88,8 +89,12 @@ export interface RegistroAlumno {
   ocupacion: string;
 }
 
+// Alumno tal como se envía al backend: la fecha de nacimiento viaja como texto YYYY-MM-DD
+export type DatosEnvioAlumno = Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string };  
+
 // Modelo del formulario de registro de maestros
 export interface RegistroMaestro {
+  id?: number;
   rol: string;
   id_trabajador: string;
   first_name: string;
@@ -105,8 +110,12 @@ export interface RegistroMaestro {
   materias_array: string[];
 }
 
+// Maestro tal como se envía al backend: la fecha de nacimiento viaja como texto YYYY-MM-DD
+export type DatosEnvioMaestro = Omit<RegistroMaestro, 'fecha_nacimiento'> & { fecha_nacimiento: string };
+
 //Interfaz datos de usuario de administrador
 export interface DatosAdministrador {
+  id?: number;
   rol: string;
   clave_admin: string;
   first_name: string;
@@ -122,37 +131,47 @@ export interface DatosAdministrador {
 // Interfaz datos de usuario de maestro
 export interface DatosMaestro {
   id: number;
-  id_trabajador: string;
+  id_trabajador: number;
   first_name: string;
   last_name: string;
   email: string;
-  password: string;
-  confirmar_password: string;
-  fecha_nacimiento: Date | string | null; // El datepicker entrega un Date; al enviarlo se pasa a 'YYYY-MM-DD'
-  edad: number | null;
+  fecha_nacimiento: string;
   telefono: string;
   rfc: string;
   cubiculo: string;
-  area_investigacion: number | null; // id del área elegida en el select
-  materias_array: string[];
+  area_investigacion: string;
 }
-
 // Interfaz datos de usuario de alumno
 export interface DatosAlumno {
   id: number;
-  matricula: string;
+  matricula: number;
   first_name: string;
   last_name: string;
   email: string;
-  password: string;
-  confirmar_password: string;
-  fecha_nacimiento: Date | string | null; // El datepicker entrega un Date; al enviarlo se pasa a 'YYYY-MM-DD'
+  fecha_nacimiento: string;
   curp: string;
   rfc: string;
-  edad: number | null;
+  edad: number;
   telefono: string;
   ocupacion: string;
-
 }
 
 
+
+// Elemento de una gráfica: etiqueta (eje X o sector) y su total
+export interface DatoGrafica {
+  etiqueta: string;
+  total: number;
+}
+
+// Respuesta de /estadisticas/ con los datos agregados de las gráficas
+export interface EstadisticasApi {
+  usuarios_por_rol: {
+    administradores: number;
+    maestros: number;
+    alumnos: number;
+  };
+  materias_mas_impartidas: DatoGrafica[];
+  maestros_por_area: DatoGrafica[];
+  alumnos_por_edad: DatoGrafica[];
+}
