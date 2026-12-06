@@ -10,6 +10,7 @@ import { AuthService } from '../../services/auth-service';
 import { MaestrosService } from '../../services/maestros-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { MaestroApi } from '../../interfaces/usuarios.interfaces';
+import { MatSort } from '@angular/material/sort';
 
 @Component({
   selector: 'app-maestros-screen',
@@ -27,6 +28,7 @@ export class MaestrosScreen implements OnInit {
   public name_user: string = '';
   public rol: string = '';
   public cargando: boolean = false;
+  public filtro: string = '';
 
   public displayedColumns: string[] = [
     'id_trabajador',
@@ -37,6 +39,7 @@ export class MaestrosScreen implements OnInit {
     'rfc',
     'cubiculo',
     'area_investigacion',
+    'materias_array',
     'editar',
     'eliminar'
   ];
@@ -50,11 +53,68 @@ export class MaestrosScreen implements OnInit {
     }
   }
 
+
+  @ViewChild(MatSort) set sort(sort: MatSort | undefined) {
+    if (sort) {
+      this.dataSource.sort = sort;
+    }
+  }
+
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.configurarTabla();
     this.obtenerMaestros();
   }
+
+
+
+private normalizar(valor: unknown): string {
+  return String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+private configurarTabla(): void {
+  this.dataSource.sortingDataAccessor = (item, property) => {
+    switch (property) {
+      case 'nombre':
+        return this.normalizar(`${item.user?.first_name} ${item.user?.last_name}`);
+      case 'email':
+        return this.normalizar(item.user?.email);
+      case 'fecha_nacimiento':
+        return item.fecha_nacimiento ? new Date(item.fecha_nacimiento).getTime() : 0;
+      default: {
+        const valor = (item as any)[property];
+        return typeof valor === 'string' ? valor.toLowerCase() : (valor ?? '');
+      }
+    }
+  };
+
+  this.dataSource.filterPredicate = (item, filtro) => {
+    const texto = this.normalizar([
+      item.id_trabajador,
+      item.user?.first_name,
+      item.user?.last_name,
+      item.user?.email,
+      item.fecha_nacimiento,
+      item.telefono,
+      item.rfc,
+      item.cubiculo,
+      item.area_investigacion,
+      (item.materias_array ?? []).join(' '),
+    ].join(' '));
+    return texto.includes(filtro);
+  };
+}
+
+public applyFilter(event: Event): void {
+  const valor = (event.target as HTMLInputElement).value;
+  this.filtro = valor;
+  this.dataSource.filter = this.normalizar(valor);
+}
 
   public obtenerMaestros(): void {
     this.cargando = true;

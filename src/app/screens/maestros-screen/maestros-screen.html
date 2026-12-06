@@ -13,47 +13,57 @@
     @if (cargando) {
       <div class="alert alert-info" role="status">Cargando maestros...</div>
     } @else if (dataSource.data.length > 0) {
+      <mat-form-field appearance="outline" class="w-100">
+      <mat-label>Filtrar maestros</mat-label>
+      <input matInput (keyup)="applyFilter($event)"
+         placeholder="ID trabajador, nombre, cúbiculo...">
+      </mat-form-field>
       <div class="table-scroll-wrapper">
         <div class="mat-elevation-z8">
-          <table mat-table [dataSource]="dataSource">
+          <table mat-table [dataSource]="dataSource" matSort>
             <ng-container matColumnDef="id_trabajador">
-              <th mat-header-cell *matHeaderCellDef>ID trabajador</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>ID trabajador</th>
               <td mat-cell *matCellDef="let element">{{ element.id_trabajador }}</td>
             </ng-container>
 
             <ng-container matColumnDef="nombre">
-              <th mat-header-cell *matHeaderCellDef>Nombre</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Nombre</th>
               <td mat-cell *matCellDef="let element">{{ element.user.first_name }} {{ element.user.last_name }}</td>
             </ng-container>
 
             <ng-container matColumnDef="email">
-              <th mat-header-cell *matHeaderCellDef>Correo electrónico</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Correo electrónico</th>
               <td mat-cell *matCellDef="let element">{{ element.user.email }}</td>
             </ng-container>
 
             <ng-container matColumnDef="fecha_nacimiento">
-              <th mat-header-cell *matHeaderCellDef>Fecha nacimiento</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Fecha nacimiento</th>
               <td mat-cell *matCellDef="let element">{{ element.fecha_nacimiento | date: 'dd/MM/yyyy':'UTC' }}</td>
             </ng-container>
 
             <ng-container matColumnDef="telefono">
-              <th mat-header-cell *matHeaderCellDef>Teléfono</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Teléfono</th>
               <td mat-cell *matCellDef="let element">{{ element.telefono }}</td>
             </ng-container>
 
             <ng-container matColumnDef="rfc">
-              <th mat-header-cell *matHeaderCellDef>RFC</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>RFC</th>
               <td mat-cell *matCellDef="let element">{{ element.rfc }}</td>
             </ng-container>
 
             <ng-container matColumnDef="cubiculo">
-              <th mat-header-cell *matHeaderCellDef>Cubículo</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Cubículo</th>
               <td mat-cell *matCellDef="let element">{{ element.cubiculo }}</td>
             </ng-container>
 
             <ng-container matColumnDef="area_investigacion">
-              <th mat-header-cell *matHeaderCellDef>Área de investigación</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Área de investigación</th>
               <td mat-cell *matCellDef="let element">{{ element.area_investigacion }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="materias_array">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Materias</th>
+              <td mat-cell *matCellDef="let element">{{ element.materias_array?.join(', ') }}</td>
             </ng-container>
 
             <ng-container matColumnDef="editar">
@@ -78,6 +88,13 @@
 
             <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
             <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+
+            <!-- Cuando el filtro no coincide con nada -->
+            <tr class="mat-row" *matNoDataRow>
+              <td class="mat-cell text-center py-3" [attr.colspan]="displayedColumns.length">
+                No hay coincidencias para "{{ filtro }}"
+              </td>
+            </tr>
           </table>
         </div>
 

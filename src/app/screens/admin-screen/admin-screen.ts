@@ -1,4 +1,5 @@
 import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { MatSort } from '@angular/material/sort';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
@@ -28,6 +29,7 @@ export class AdminScreen implements OnInit {
   public name_user: string = '';
   public rol: string = '';
   public cargando: boolean = false;
+  public filtro: string = '';
 
   public displayedColumns: string[] = [
     'clave_admin',
@@ -48,12 +50,68 @@ export class AdminScreen implements OnInit {
     }
   }
 
+  @ViewChild(MatSort) set sort(sort: MatSort | undefined) {
+    if (sort) {
+      this.dataSource.sort = sort;
+    }
+  }
+
   ngOnInit(): void {
     // El nombre y el rol se toman de las cookies de sesión guardadas al iniciar sesión
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.configurarTabla();
     // Se obtiene la lista de administradores al cargar la pantalla
     this.obtenerAdmins();
+  }
+
+  // Quita acentos y mayúsculas para que el filtro y el orden sean más tolerantes
+  private normalizar(valor: unknown): string {
+    return String(valor ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  private configurarTabla(): void {
+    // El sort por defecto no entiende propiedades anidadas (user.first_name),
+    // así que se indica de dónde sacar el valor de cada columna
+    this.dataSource.sortingDataAccessor = (item, property) => {
+      switch (property) {
+        case 'nombre':
+          return this.normalizar(`${item.user?.first_name} ${item.user?.last_name}`);
+        case 'email':
+          return this.normalizar(item.user?.email);
+        case 'edad':
+          return Number(item.edad) || 0;
+        default: {
+          const valor = (item as any)[property];
+          return typeof valor === 'string' ? valor.toLowerCase() : (valor ?? '');
+        }
+      }
+    };
+
+    // El filtro busca en todas las columnas de datos
+    this.dataSource.filterPredicate = (item, filtro) => {
+      const texto = this.normalizar([
+        item.clave_admin,
+        item.user?.first_name,
+        item.user?.last_name,
+        item.user?.email,
+        item.rfc,
+        item.edad,
+        item.telefono,
+        item.ocupacion,
+      ].join(' '));
+      return texto.includes(filtro);
+    };
+  }
+
+  public applyFilter(event: Event): void {
+    const valor = (event.target as HTMLInputElement).value;
+    this.filtro = valor;
+    this.dataSource.filter = this.normalizar(valor);
   }
 
   // Obtiene la lista de administradores y la asigna a la tabla
